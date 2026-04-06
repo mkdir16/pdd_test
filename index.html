@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ПДД РУз - Полная База знаний</title>
+    <style>
+        :root { --primary: #1a5f7a; --accent: #3498db; --success: #2ecc71; --error: #e74c3c; --bg: #f8fafc; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg); margin: 0; padding: 15px; display: flex; justify-content: center; }
+        .container { max-width: 800px; width: 100%; background: white; padding: 25px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
+        h1 { text-align: center; color: var(--primary); font-size: 22px; margin-bottom: 20px; border-bottom: 2px solid #edf2f7; padding-bottom: 10px; }
+        .progress-bar { width: 100%; height: 6px; background: #eee; border-radius: 3px; margin-bottom: 20px; }
+        #progress-fill { width: 0%; height: 100%; background: var(--accent); transition: 0.3s; border-radius: 3px; }
+        .stats { display: flex; justify-content: space-between; margin-bottom: 15px; font-weight: bold; color: #64748b; font-size: 14px; }
+        .badge { background: #e0f2fe; color: #0369a1; padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: bold; text-transform: uppercase; margin-bottom: 15px; display: inline-block; }
+        .q-text { font-size: 18px; line-height: 1.5; margin-bottom: 20px; color: #1e293b; font-weight: 600; }
+        .options { display: grid; gap: 10px; }
+        .opt-btn { padding: 14px; border: 2px solid #f1f5f9; background: #fff; border-radius: 12px; cursor: pointer; text-align: left; transition: 0.2s; font-size: 15px; color: #334155; }
+        .opt-btn:hover:not(:disabled) { border-color: var(--accent); background: #f8fafc; }
+        .opt-btn.correct { background: var(--success) !important; color: white; border-color: var(--success); }
+        .opt-btn.wrong { background: var(--error) !important; color: white; border-color: var(--error); }
+        #result-screen { display: none; text-align: center; padding: 30px; }
+        .final-score { font-size: 48px; font-weight: bold; color: var(--primary); margin: 20px 0; }
+        .restart-btn { background: var(--primary); color: white; border: none; padding: 15px 35px; border-radius: 10px; cursor: pointer; font-size: 16px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="quiz-ui">
+        <h1>🚀 ПДД Узбекистана: Полный Тренажер</h1>
+        <div class="progress-bar"><div id="progress-fill"></div></div>
+        <div class="stats">
+            <span>Вопрос <span id="curr-num">1</span> из <span id="total-num">0</span></span>
+            <span>Верно: <span id="score-val">0</span></span>
+        </div>
+        <div id="q-container"></div>
+    </div>
+
+    <div id="result-screen">
+        <h2>Тест завершен!</h2>
+        <div class="final-score" id="res-score">0/0</div>
+        <p id="feedback-msg" style="margin-bottom: 30px; color: #64748b;"></p>
+        <button class="restart-btn" onclick="location.reload()">Начать заново</button>
+    </div>
+</div>
+
+<script>
+const fullDatabase = [
+    // Техническое состояние
+    { c: "Техника", q: "Минимальный протектор для мотоциклов (категория L)?", a: ["0.8 мм", "1.6 мм", "1.0 мм", "2.0 мм"], r: 0 },
+    { c: "Техника", q: "Минимальный протектор для легковых авто (M1)?", a: ["1.6 мм", "0.8 мм", "1.0 мм", "2.0 мм"], r: 0 },
+    { c: "Техника", q: "Минимальный протектор для грузовых авто (N2, N3)?", a: ["1.0 мм", "1.6 мм", "0.8 мм", "2.0 мм"], r: 0 },
+    { c: "Техника", q: "Минимальный протектор для автобусов (M2, M3)?", a: ["2.0 мм", "1.6 мм", "1.0 мм", "0.8 мм"], r: 0 },
+    { c: "Техника", q: "Допустимый люфт руля для легковых автомобилей?", a: ["10 градусов", "20 градусов", "25 градусов"], r: 0 },
+    { c: "Техника", q: "Допустимый люфт руля для категорий M2, M3, N1?", a: ["20 градусов", "10 градусов", "25 градусов"], r: 0 },
+    { c: "Техника", q: "Допустимый люфт руля для тяжелых грузовиков (N2, N3)?", a: ["25 градусов", "20 градусов", "10 градусов"], r: 0 },
+    { c: "Техника", q: "Допустимое падение давления в пневмотормозах (за 15 мин)?", a: ["Не более 0.05 МПа", "Не более 0.01 МПа", "Не более 0.1 МПа"], r: 0 },
+
+    // Габариты и грузы
+    { c: "Габариты", q: "Максимально разрешенная ширина (стандартная)?", a: ["2.55 метра", "2.60 метра", "2.50 метра"], r: 0 },
+    { c: "Габариты", q: "Максимально разрешенная ширина для рефрижераторов?", a: ["2.60 метра", "2.55 метра", "2.70 метра"], r: 0 },
+    { c: "Габариты", q: "Максимальная высота ТС от дороги?", a: ["4 метра", "3.8 метра", "4.2 метра"], r: 0 },
+    { c: "Габариты", q: "Максимальная длина одиночного ТС?", a: ["12 метров", "15 метров", "20 метров"], r: 0 },
+    { c: "Габариты", q: "Максимальная длина автопоезда (сцепки)?", a: ["20 метров", "12 метров", "25 метров"], r: 0 },
+    { c: "Грузы", q: "Выступ груза, не требующий обозначения (спереди/сзади)?", a: ["До 1 метра", "До 0.5 метра", "До 1.5 метра"], r: 0 },
+    { c: "Грузы", q: "Выступ груза, требующий обозначения знаками (спереди/сзади)?", a: ["От 1 до 2 метров", "Более 2 метров", "До 1 метра"], r: 0 },
+    { c: "Грузы", q: "Выступ груза спереди/сзади, при котором движение ЗАПРЕЩЕНО без ГАИ?", a: ["Более 2 метров", "Более 1 метра", "Более 3 метров"], r: 0 },
+    { c: "Грузы", q: "Выступ груза по бокам (от габаритного огня), требующий знака?", a: ["Более 0.4 метра (40 см)", "Более 0.2 метра", "Более 0.5 метра"], r: 0 },
+    { c: "Грузы", q: "Размер щитка 'Крупногабаритный груз'?", a: ["40х40 см", "30х30 см", "50х50 см"], r: 0 },
+    { c: "Грузы", q: "Чем обозначать груз ночью или в тумане спереди?", a: ["Фонарем БЕЛОГО цвета", "Фонарем КРАСНОГО цвета", "Желтым флажком"], r: 0 },
+    { c: "Грузы", q: "Чем обозначать груз ночью или в тумане сзади?", a: ["Фонарем КРАСНОГО цвета", "Фонарем БЕЛОГО цвета", "Синим флажком"], r: 0 },
+
+    // Скоростной режим
+    { c: "Скорость", q: "Скорость в жилых зонах и махаллях?", a: ["20 км/ч", "10 км/ч", "30 км/ч"], r: 0 },
+    { c: "Скорость", q: "Скорость возле школ и детских садов?", a: ["30 км/ч", "20 км/ч", "40 км/ч"], r: 0 },
+    { c: "Скорость", q: "Скорость в населенных пунктах (стандарт)?", a: ["60 км/ч", "70 км/ч", "50 км/ч"], r: 0 },
+    { c: "Скорость", q: "Скорость при буксировке ТС?", a: ["50 км/ч", "40 км/ч", "60 км/ч"], r: 0 },
+    { c: "Скорость", q: "Легковые авто С ПРИЦЕПОМ на трассе?", a: ["80 км/ч", "100 км/ч", "70 км/ч"], r: 0 },
+    { c: "Скорость", q: "Междугородние автобусы на трассе?", a: ["90 км/ч", "100 км/ч", "70 км/ч"], r: 0 },
+    { c: "Скорость", q: "Грузовые авто и микроавтобусы на трассе?", a: ["70 км/ч", "90 км/ч", "80 км/ч"], r: 0 },
+    { c: "Скорость", q: "Мотоциклы на трассе?", a: ["100 км/ч", "90 км/ч", "110 км/ч"], r: 0 },
+
+    // Дистанции и Метры
+    { c: "Метры", q: "Дистанция за 1 сек при скорости 72 км/ч?", a: ["20 метров", "25 метров", "30 метров"], r: 0 },
+    { c: "Метры", q: "Дистанция за 1 сек при скорости 90 км/ч?", a: ["25 метров", "20 метров", "30 метров"], r: 0 },
+    { c: "Метры", q: "Дистанция за 1 сек при скорости 108 км/ч?", a: ["30 метров", "25 метров", "20 метров"], r: 0 },
+    { c: "Дистанция", q: "Запрет стоянки до ЖД переезда?", a: ["50 метров", "100 метров", "15 метров"], r: 0 },
+    { c: "Дистанция", q: "Запрет ОБГОНА до ЖД переезда?", a: ["100 метров", "50 метров", "150 метров"], r: 0 },
+    { c: "Дистанция", q: "Остановка до перекрестков и мест разворота?", a: ["30 метров", "15 метров", "50 метров"], r: 0 },
+    { c: "Дистанция", q: "Остановка до/после автобусных остановок?", a: ["15 метров", "10 метров", "30 метров"], r: 0 },
+    { c: "Дистанция", q: "Остановка до пешеходного перехода (зебры)?", a: ["10 метров", "5 метров", "15 метров"], r: 0 },
+    { c: "Дистанция", q: "Остановка до шлагбаума на ЖД?", a: ["5 метров", "10 метров", "15 метров"], r: 0 },
+    { c: "Дистанция", q: "Остановка до рельса (если нет шлагбаума)?", a: ["10 метров", "5 метров", "15 метров"], r: 0 },
+    { c: "Дистанция", q: "Переключение света фар на ближний за:", a: ["150 метров", "100 метров", "200 метров"], r: 0 },
+    { c: "ЖД Поломка", q: "Дистанция подачи сигнала остановки поезда?", a: ["1000 метров (1 км)", "500 метров", "1500 метров"], r: 0 },
+
+    // Знаки и разметка
+    { c: "Знаки", q: "Количество групп дорожных знаков?", a: ["7 групп", "6 групп", "8 групп"], r: 0 },
+    { c: "Знаки", q: "Знак 5.22 (БЕЛЫЙ фон) означает:", a: ["Правила города ДЕЙСТВУЮТ", "Правила города НЕ действуют", "Жилая зона"], r: 0 },
+    { c: "Знаки", q: "Знак 5.25 (СИНИЙ фон) означает:", a: ["Правила города НЕ действуют", "Правила города ДЕЙСТВУЮТ", "Конец автомагистрали"], r: 0 },
+    { c: "Знаки", q: "Установка знаков в ГОРОДЕ до опасности?", a: ["50–100 метров", "150–300 метров", "10–20 метров"], r: 0 },
+    { c: "Знаки", q: "Установка знаков ВНЕ города до опасности?", a: ["150–300 метров", "50–100 метров", "300–500 метров"], r: 0 },
+    { c: "Разметка", q: "Красно-белая зебра (1.14.4) рисуется у:", a: ["Школ и детских садов", "Перекрестков", "Трамвайных путей"], r: 0 },
+
+    // Буксировка и Сцепка
+    { c: "Буксировка", q: "Длина ЖЕСТКОЙ сцепки?", a: ["До 4 метров", "От 4 до 6 метров", "До 10 метров"], r: 0 },
+    { c: "Буксировка", q: "Длина ГИБКОЙ сцепки (троса)?", a: ["От 4 до 6 метров", "До 4 метров", "От 6 до 10 метров"], r: 0 },
+    { c: "Буксировка", q: "Обязательное количество флажков на гибкой сцепке?", a: ["Минимум 2 флажка", "1 флажок", "Флажки не нужны"], r: 0 },
+
+    // Термины и Общее
+    { c: "Общее", q: "Всего понятий и терминов в ПДД?", a: ["76", "186", "55"], r: 0 },
+    { c: "Общее", q: "Всего пунктов в правилах ПДД РУз?", a: ["186", "76", "201"], r: 0 },
+    { c: "Термины", q: "Остановка ТС — это прекращение движения до:", a: ["10 минут", "5 минут", "20 минут"], r: 0 },
+    { c: "Термины", q: "Недостаточная видимость — это менее:", a: ["300 метров", "150 метров", "500 метров"], r: 0 },
+    { c: "Термины", q: "Главная дорога — это дорога с твёрдым покрытием относительно:", a: ["Грунтовой дороги", "Перекрестка", "Автомагистрали"], r: 0 },
+    { c: "Термины", q: "Обгон (Кувиб утиш) — это опережение с выездом на:", a: ["Встречную полосу", "Обочину", "Правую полосу"], r: 0 },
+    { c: "Термины", q: "Опережение (Узиб кетиш) — это движение быстрее потока:", a: ["БЕЗ выезда на встречку", "С выездом на встречку", "Только справа"], r: 0 },
+    { c: "Общее", q: "Время реакции водителя (в тестах)?", a: ["1 секунда", "2 секунды", "0.5 секунды"], r: 0 },
+    { c: "Техника", q: "В ответе на вопрос про тормозной путь должно быть слово:", a: ["Тормоз", "Дистанция", "Скорость"], r: 0 }
+];
+
+let questions = [];
+let currentIdx = 0;
+let score = 0;
+
+function shuffle(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+    }
+}
+
+function init() {
+    questions = JSON.parse(JSON.stringify(fullDatabase));
+    shuffle(questions);
+    questions.forEach(q => {
+        const correctText = q.a[q.r];
+        shuffle(q.a);
+        q.r = q.a.indexOf(correctText);
+    });
+    document.getElementById('total-num').innerText = questions.length;
+    render();
+}
+
+function render() {
+    const q = questions[currentIdx];
+    const container = document.getElementById('q-container');
+    document.getElementById('progress-fill').style.width = (currentIdx / questions.length * 100) + "%";
+    document.getElementById('curr-num').innerText = currentIdx + 1;
+
+    container.innerHTML = `
+        <div class="badge">${q.c}</div>
+        <div class="q-text">${q.q}</div>
+        <div class="options">
+            ${q.a.map((opt, i) => `<button class="opt-btn" onclick="check(${i})">${opt}</button>`).join('')}
+        </div>
+    `;
+}
+
+function check(idx) {
+    const q = questions[currentIdx];
+    const btns = document.querySelectorAll('.opt-btn');
+    if (idx === q.r) {
+        btns[idx].classList.add('correct');
+        score++;
+        document.getElementById('score-val').innerText = score;
+    } else {
+        btns[idx].classList.add('wrong');
+        btns[q.r].classList.add('correct');
+    }
+    Array.from(btns).forEach(b => b.disabled = true);
+    setTimeout(() => {
+        currentIdx++;
+        if (currentIdx < questions.length) render();
+        else showFinal();
+    }, 1100);
+}
+
+function showFinal() {
+    document.getElementById('quiz-ui').style.display = 'none';
+    const screen = document.getElementById('result-screen');
+    screen.style.display = 'block';
+    document.getElementById('res-score').innerText = `${score}/${questions.length}`;
+    
+    const percent = (score / questions.length) * 100;
+    let msg = "";
+    if (percent === 100) msg = "Невероятно! Ты знаешь ПДД наизусть!";
+    else if (percent > 85) msg = "Отличный результат! Ты полностью готов к ГАИ.";
+    else if (percent > 60) msg = "Хорошо, но стоит еще раз повторить цифры.";
+    else msg = "Нужно больше учить. В ПДД важна каждая цифра!";
+    document.getElementById('feedback-msg').innerText = msg;
+}
+
+init();
+</script>
+</body>
+</html>
